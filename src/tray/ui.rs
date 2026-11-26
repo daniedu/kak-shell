@@ -8,7 +8,7 @@
  *     panel for whatever menu is open right now
  *   - request(Request::) to answer a click, Pick/Activate/SecondaryActivate
  *     to reach the program, Show to open its menu, Hide to close this one
- *   - MENU_WINDOW, the window name the bus side closes the menu under
+ *   - menu_popup() for the menu rendered inline beside the tray
  */
 
 use std::collections::BTreeMap;
@@ -17,12 +17,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, RwLock};
 
-use super::{Entry, MenuRow, Panel, Request, Tray, MENU_WINDOW, request};
+use super::{Entry, MenuRow, Panel, Request, Tray, request};
 use crate::theme;
 
 use amane::{
-    Button, Color, Column, Horizontal, Image, Key, Layer, LayerWindow, Margin, Padding, Pointer,
-    Rectangle, Row, Service, Text, Vertical, Widget, Window, Zone, open_window,
+    Button, Color, Column, Image, Padding, Pointer, Rectangle, Row, Service, Text, Widget,
 };
 
 /*
@@ -33,6 +32,7 @@ const ITEM_SIZE: f32 = 24.0;
 const GAP: f32 = 6.0;
 const PILL_PAD: f32 = 10.0;
 const BAR_HEIGHT: f32 = 36.0;
+const MAX_POPUP_ITEMS: usize = 10;
 
 const MENU_ROW_HEIGHT: f32 = 26.0;
 const MENU_SPLIT_HEIGHT: f32 = 9.0;
@@ -208,45 +208,33 @@ fn user_theme() -> Option<String> {
     if theme.is_empty() { None } else { Some(theme) }
 }
 
-// the bar window, a pill at the top right like waybar
-pub fn view() -> LayerWindow {
+// Items are shown in the shell's small hover drawer, not as a permanent bar.
+pub(super) fn popup_items() -> (Vec<Box<dyn Widget>>, f32) {
     let tray = Tray::read();
 
     let icons: Vec<Box<dyn Widget>> = visible_icons(&tray)
+        .take(MAX_POPUP_ITEMS)
         .map(|entry| Box::new(item_button(entry)) as Box<dyn Widget>)
         .collect();
 
     if icons.is_empty() {
-        return LayerWindow::new().width(1.0).height(1.0).visible(false);
+        return (icons, 0.0);
     }
 
     let count = icons.len() as f32;
 
     let pill_width = count * ITEM_SIZE + (count - 1.0).max(0.0) * GAP + PILL_PAD * 2.0;
+    (icons, pill_width)
+}
 
-    LayerWindow::new()
-        .width(pill_width)
+pub(super) fn popup_bar(icons: Vec<Box<dyn Widget>>, width: f32) -> Rectangle {
+    Rectangle::new()
+        .width(width)
         .height(BAR_HEIGHT)
-        .anchor_vertical(Vertical::Top)
-        .anchor_horizontal(Horizontal::Right)
-        .layer(Layer::Top)
-        .space(Zone::Ignore)
-        .margin(Margin {
-            top: 8,
-            right: 12,
-            bottom: 0,
-            left: 0,
-        })
-        .child(
-            Rectangle::new()
-                .width(pill_width)
-                .height(BAR_HEIGHT)
-                .radius(12.0)
-                .fill(theme::SURFACE)
-                .border(1.0, theme::BG)
-                .align_child(amane::Center, amane::Center)
-                .child(Row::new(icons).gap(GAP)),
-        )
+        .radius(12.0)
+        .fill(theme::SURFACE)
+        .align_child(amane::Center, amane::Center)
+        .child(Row::new(icons).gap(GAP))
 }
 
 fn visible_icons(tray: &Tray) -> impl Iterator<Item = &Entry> {
@@ -305,19 +293,11 @@ fn item_button(entry: &Entry) -> Rectangle {
         .child(shown)
 }
 
-// the bus side filled the panel in and asks for its window here
-pub(super) fn open_menu() {
-    open_window(MENU_WINDOW, menu_view);
-}
-
-// the open menu, a plain window the menu thread fills in before asking for it
-fn menu_view() -> Window {
+// Menu stays inside the sidebar layer so it appears beside the tray and shares
+// its hover/input area instead of opening a detached, centered app window.
+pub(super) fn menu_popup() -> Option<(Rectangle, f32, f32)> {
     let tray = Tray::read();
-
-    let Some(panel) = &tray.panel else {
-        // the menu closed as the window was still on its way open
-        return Window::new().title(MENU_WINDOW).size(1.0, 1.0);
-    };
+    let panel = tray.panel.as_ref()?;
 
     let broadest = panel
         .rows
@@ -331,7 +311,13 @@ fn menu_view() -> Window {
     let height: f32 = panel
         .rows
         .iter()
-        .map(|row| if row.separator { MENU_SPLIT_HEIGHT } else { MENU_ROW_HEIGHT })
+        .map(|row| {
+            if row.separator {
+                MENU_SPLIT_HEIGHT
+            } else {
+                MENU_ROW_HEIGHT
+            }
+        })
         .sum::<f32>()
         + MENU_PAD * 2.0;
 
@@ -341,26 +327,18 @@ fn menu_view() -> Window {
         .map(|row| Box::new(menu_row(row, panel, width)) as Box<dyn Widget>)
         .collect();
 
-    Window::new()
-        .title(MENU_WINDOW)
-        .size(width, height)
-        .resizable(false)
-        .on_key(|key| {
-            // the keyboard's way out is the same as the mouse's
-            if key == Key::Escape {
-                request(Request::Hide);
-            }
-        })
-        .child(
-            Rectangle::new()
-                .width(width)
-                .height(height)
-                .radius(8.0)
-                .fill(theme::SURFACE)
-                .border(1.0, theme::BG)
-                .align_child(amane::Center, amane::Center)
-                .child(Column::new(rows).gap(0.0)),
-        )
+    Some((
+        Rectangle::new()
+            .width(width)
+            .height(height)
+            .radius(10.0)
+            .fill(theme::SURFACE)
+            .on_hover(|_| {})
+            .align_child(amane::Center, amane::Center)
+            .child(Column::new(rows).gap(0.0)),
+        width,
+        height,
+    ))
 }
 
 fn menu_row(row: &MenuRow, panel: &Panel, width: f32) -> Rectangle {
@@ -404,11 +382,9 @@ fn menu_row(row: &MenuRow, panel: &Panel, width: f32) -> Rectangle {
         return choice;
     }
 
-    choice
-        .cursor(Pointer)
-        .on_click(move |button| {
-            if button == Button::Left {
-                request(Request::Pick(panel.clone(), id));
-            }
-        })
+    choice.cursor(Pointer).on_click(move |button| {
+        if button == Button::Left {
+            request(Request::Pick(panel.clone(), id));
+        }
+    })
 }

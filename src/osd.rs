@@ -7,18 +7,6 @@ use amane::{
 
 use crate::theme;
 
-// The workspace OSD pill from the old Hoverworkspaces.qml.
-//
-// The QML ran `mmsg watch all-tags`, parsed the JSON lines and popped the pill
-// on every event, hiding it 800ms after the last one. Amane's built-in
-// Workspaces service already follows Mango's IPC socket directly, so instead
-// of a process this service polls a fingerprint of the workspace state and
-// reacts to changes the same way.
-//
-// It still polls at a fixed rate because a Service has no "something changed"
-// hook of its own: the workspaces data itself arrives through events, only
-// the show/hide decision below is polled, so the pill can appear up to
-// POLL_EVERY late. At 200ms that's invisible in practice.
 const POLL_EVERY: Duration = Duration::from_millis(200);
 const HIDE_AFTER: Duration = Duration::from_millis(800);
 const BUTTON: f32 = 28.0;

@@ -1,7 +1,5 @@
 mod ui;
 
-pub use ui::view;
-
 use std::collections::BTreeMap;
 use std::env;
 use std::fs;
@@ -10,7 +8,7 @@ use std::sync::mpsc;
 use std::sync::{LazyLock, Mutex};
 use std::thread;
 
-use amane::{Argument, Bus, Service, Value, close_window};
+use amane::{Argument, Bus, Rectangle, Service, Value, Widget};
 
 /*
  * The tray from the old tray_implementation.rs, rebuilt on amane's Bus so the
@@ -40,9 +38,6 @@ const BUS_DESTINATION: &str = "org.freedesktop.DBus";
 const BUS_PATH: &str = "/org/freedesktop/DBus";
 
 const MENU_INTERFACE: &str = "com.canonical.dbusmenu";
-
-// the name both sides know the menu window under; the bus side closes it
-const MENU_WINDOW: &str = "amane-tray-menu";
 
 // one tray program, one entry
 #[derive(Clone)]
@@ -119,10 +114,10 @@ enum Request {
     Activate(Entry),
     SecondaryActivate(Entry),
     Pick(Panel, i32),
-    Hide,
 }
 
-static REQUESTS: LazyLock<Mutex<Option<mpsc::Sender<Request>>>> = LazyLock::new(|| Mutex::new(None));
+static REQUESTS: LazyLock<Mutex<Option<mpsc::Sender<Request>>>> =
+    LazyLock::new(|| Mutex::new(None));
 
 fn request(request: Request) {
     let sender = REQUESTS
@@ -151,6 +146,18 @@ impl Tray {
     pub fn entries(&self) -> &[Entry] {
         &self.entries
     }
+}
+
+pub(crate) fn popup_items() -> (Vec<Box<dyn Widget>>, f32) {
+    ui::popup_items()
+}
+
+pub(crate) fn popup_bar(icons: Vec<Box<dyn Widget>>, width: f32) -> Rectangle {
+    ui::popup_bar(icons, width)
+}
+
+pub(crate) fn menu_popup() -> Option<(Rectangle, f32, f32)> {
+    ui::menu_popup()
 }
 
 impl Service for Tray {
@@ -478,10 +485,7 @@ fn drop_leaving(signal: amane::Signal) {
 
     drop(tray);
 
-    // closing from a thread is safe, the event loop does it when it wakes
-    if close {
-        close_window(MENU_WINDOW);
-    }
+    // the sidebar redraws from service state; dropping the panel closes it.
 }
 
 /*
@@ -595,8 +599,6 @@ fn set_hidden(word: &str, away: bool) -> String {
         }
     }
 
-    let mut menu_goes = false;
-
     if count > 0 {
         save_hidden(&tray.hidden);
 
@@ -608,20 +610,19 @@ fn set_hidden(word: &str, away: bool) -> String {
                 .is_some_and(|open| tray.hidden.contains(&open.owner))
         {
             tray.panel = None;
-            menu_goes = true;
         }
     }
 
     drop(tray);
 
-    if menu_goes {
-        close_window(MENU_WINDOW);
-    }
-
     reply_count(
         count,
         if away { "hidden" } else { "shown" },
-        if away { "already hidden" } else { "already shown" },
+        if away {
+            "already hidden"
+        } else {
+            "already shown"
+        },
     )
 }
 
@@ -759,15 +760,14 @@ fn menu_loop(receiver: mpsc::Receiver<Request>) {
                     &[
                         Argument::Int(*id),
                         Argument::Text(String::from("clicked")),
-                        // most items read the leftover data as plain zero
-                        Argument::Variant(Box::new(Argument::Unsigned(0))),
+                        // D-BusMenu requires event data and a uint32 timestamp.
+                        Argument::Variant(Box::new(Argument::Int(0))),
+                        Argument::Unsigned(0),
                     ],
                 );
 
                 hide();
             }
-
-            Request::Hide => hide(),
         }
     }
 }
@@ -780,13 +780,26 @@ fn show(bus: &Bus, entry: &Entry) {
     let mut rows = Vec::new();
 
     if menu_path.starts_with('/') {
+        // Let dynamic menus update their entries before we take the snapshot.
+        bus.call(
+            &entry.service,
+            &menu_path,
+            MENU_INTERFACE,
+            "AboutToShow",
+            &[Argument::Int(0)],
+        );
+
         let reply = bus.call(
             &entry.service,
             &menu_path,
             MENU_INTERFACE,
             "GetLayout",
             // no names named, so every value arrives; -1 asks for all children
-            &[Argument::Int(0), Argument::Int(-1), Argument::TextList(Vec::new())],
+            &[
+                Argument::Int(0),
+                Argument::Int(-1),
+                Argument::TextList(Vec::new()),
+            ],
         );
 
         read_nodes(&reply, 0, &mut rows);
@@ -805,8 +818,6 @@ fn show(bus: &Bus, entry: &Entry) {
         tray.panel = Some(panel);
         drop(tray);
 
-        ui::open_menu();
-
         return;
     }
 
@@ -820,15 +831,9 @@ fn show(bus: &Bus, entry: &Entry) {
     );
 }
 
-// empties the service out, and the window goes with it
+// empties the service out; the sidebar stops drawing its inline popup
 fn hide() {
-    let mut tray = Tray::write();
-
-    if tray.panel.take().is_some() {
-        drop(tray);
-
-        close_window(MENU_WINDOW);
-    }
+    Tray::write().panel = None;
 }
 
 /*
@@ -914,7 +919,10 @@ mod menu_test {
         properties.insert(String::from("enabled"), Value::Bool(enabled));
 
         if !children.is_empty() {
-            properties.insert(String::from("children-display"), Value::Text(String::from("submenu")));
+            properties.insert(
+                String::from("children-display"),
+                Value::Text(String::from("submenu")),
+            );
         }
 
         Value::List(vec![
@@ -929,7 +937,11 @@ mod menu_test {
 
         properties.insert(String::from("type"), Value::Text(String::from("separator")));
 
-        Value::List(vec![Value::Number(id), Value::Map(properties), Value::List(vec![])])
+        Value::List(vec![
+            Value::Number(id),
+            Value::Map(properties),
+            Value::List(vec![]),
+        ])
     }
 
     fn reply(children: Vec<Value>) -> Value {
@@ -961,7 +973,10 @@ mod menu_test {
                 4.0,
                 "Show recent",
                 true,
-                vec![item(41.0, "One", true, vec![]), item(42.0, "Hidden", true, vec![])],
+                vec![
+                    item(41.0, "One", true, vec![]),
+                    item(42.0, "Hidden", true, vec![]),
+                ],
             ),
         ]);
 
@@ -989,7 +1004,11 @@ mod menu_test {
         assert!(!rows[1].enabled);
 
         // the head node never turns into a choice, separators get no id at all
-        assert!(rows.iter().filter(|row| !row.separator).all(|row| row.id != 0));
+        assert!(
+            rows.iter()
+                .filter(|row| !row.separator)
+                .all(|row| row.id != 0)
+        );
     }
 
     #[test]
