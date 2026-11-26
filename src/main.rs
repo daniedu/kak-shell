@@ -1,5 +1,6 @@
 mod clock;
 mod osd;
+mod sidebar;
 mod theme;
 mod tray;
 
@@ -9,6 +10,7 @@ fn main() {
     App::new()
         .window(clock::view)
         .window(osd::view)
+        .window(sidebar::view)
         // .window(tray::view)
         // .ipc("tray-list", tray::ipc_list)
         // .ipc("tray-hide", tray::ipc_hide)

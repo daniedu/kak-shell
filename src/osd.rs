@@ -100,8 +100,6 @@ pub fn view() -> LayerWindow {
     let osd = Osd::read();
     let workspaces = Workspaces::read();
 
-    // The QML only showed tags that were active or had open windows, and
-    // skipped invisible delegates when laying out the row.
     let mut buttons: Vec<Box<dyn Widget>> = Vec::new();
 
     for workspace in workspaces.list() {

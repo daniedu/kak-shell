@@ -6,11 +6,6 @@ use amane::{
 
 use crate::theme;
 
-// The big centered clock from the old BigClock.qml, on the background layer.
-//
-// The old QML refreshed a Text every 10 seconds (500ms with seconds). Here the
-// service ticks every second but only reports a change when the string flips,
-// so the clock is never stale and the window still rests between minutes.
 struct Clock {
     time: String,
 }
@@ -59,6 +54,7 @@ pub fn view() -> LayerWindow {
                 .child(clock_text(&clock.time)),
         )
 }
+
 fn clock_text(time: &str) -> Stack {
     // amane 0.1.2 has no Text stroke, so the QML's style: Text.Raised with
     // styleColor bg is emulated the way the library suggests moving Stack
