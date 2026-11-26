@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=https://devenv.sh/devenv.schema.json
+inputs:
+  # The editor (nvim, launched via `nix run path:.../personal_nvf`) runs its
+  # tools from THIS flake's nixpkgs pin. rust-analyzer needs to see the same
+  # rustc/sysroot the code compiles against, so the devenv follows the
+  # editor's nixpkgs exactly -- one Rust version for the editor, the linter
+  # and the runtime.
+  # Tracked via git so it only moves when you commit to personal_nvf.
+  nvf:
+    url: git+file:///home/work/Projects/nixosconfig/personal_nvf
+
+  nixpkgs:
+    url: github:NixOS/nixpkgs/nixos-unstable
+    follows: nvf/nixpkgs
+
+  # Amane is experimental (0.1) and its API moves, so the devenv.lock is the
+  # deliberate pin: `devenv update` bumps it, git diff shows what changed.
+  # The CLI bundles the amane library itself and writes it into
+  # ~/.cache/amane/library, so the shell crate and the runtime always use the
+  # SAME amane version -- like quickshell's per-config vfs did for QML.
+  amane:
+    url: github:MystiaFin/amane
+
+# If you're using non-OSS software, you can set allowUnfree to true.
+# allowUnfree: true
+
+# If you're not willing to allow unsupported packages:
+# allowUnsupportedSystem: false
+
+# If you're willing to use a package that's vulnerable
+# permittedInsecurePackages:
+#  - "openssl-1.1.1w"
+
+# If you have more than one devenv you can merge them
+#imports:
+# - ./backend
