@@ -43,7 +43,7 @@ fn card(notification: &amane::Notification) -> Rectangle {
             Row::new(children![
                 Text::new(notification.app_name().to_string())
                     .size(11.0)
-                    .color(theme::TEXT_MUTED)
+                    .color(theme::get().text_muted)
                     .elide(),
                 dismiss_button(id),
             ])
@@ -54,7 +54,7 @@ fn card(notification: &amane::Notification) -> Rectangle {
         Box::new(
             Text::new(notification.summary().to_string())
                 .size(15.0)
-                .color(theme::TEXT)
+                .color(theme::get().text)
                 .elide(),
         ),
     ];
@@ -62,7 +62,7 @@ fn card(notification: &amane::Notification) -> Rectangle {
         contents.push(Box::new(
             Text::new(notification.body().to_string())
                 .size(12.0)
-                .color(theme::TEXT_MUTED)
+                .color(theme::get().text_muted)
                 .wrap()
                 .max_lines(2),
         ));
@@ -88,7 +88,7 @@ fn card(notification: &amane::Notification) -> Rectangle {
         .width(CARD_WIDTH)
         .height(CARD_HEIGHT)
         .radius(8.0)
-        .fill(theme::SURFACE)
+        .fill(theme::get().surface)
         .on_click(move |_| amane::Notifications::click(id))
         .child(
             Rectangle::new()
@@ -105,7 +105,7 @@ fn dismiss_button(id: u32) -> Rectangle {
         .height(20.0)
         .align_child(Center, Center)
         .on_click(move |_| amane::Notifications::dismiss(id))
-        .child(Text::new("x").size(13.0).color(theme::TEXT_MUTED))
+        .child(Text::new("x").size(13.0).color(theme::get().text_muted))
 }
 
 fn action_button(id: u32, key: String, label: String) -> Rectangle {
@@ -113,8 +113,8 @@ fn action_button(id: u32, key: String, label: String) -> Rectangle {
         .width(76.0)
         .height(22.0)
         .radius(5.0)
-        .fill(theme::BG)
+        .fill(theme::get().bg)
         .align_child(Center, Center)
         .on_click(move |_| amane::Notifications::invoke(id, &key))
-        .child(Text::new(label).size(11.0).color(theme::TEXT).elide())
+        .child(Text::new(label).size(11.0).color(theme::get().text).elide())
 }

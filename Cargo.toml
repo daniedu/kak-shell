@@ -1,0 +1,24 @@
+[package]
+name = "amane-shell"
+version = "0.1.0"
+edition = "2024"
+
+license = "MIT"
+description = "A compact Wayland shell with an integrated sidebar, notifications, and tray"
+
+[[bin]]
+name = "amane-shell"
+path = "src/main.rs"
+
+[dependencies]
+amane = { path = "vendor/amane" }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 3
+debug = false
+incremental = false
+
+[workspace]

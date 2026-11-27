@@ -80,7 +80,7 @@ fn main_text(time: &str) -> Text {
         .font("JetBrains Mono")
         .size(220.0)
         .weight(Weight::Bold)
-        .color(theme::TEXT)
+        .color(theme::get().text)
 }
 
 fn shadow_copy(time: &str) -> Text {
@@ -88,5 +88,5 @@ fn shadow_copy(time: &str) -> Text {
         .font("JetBrains Mono")
         .size(220.0)
         .weight(Weight::Bold)
-        .color(theme::BG)
+        .color(theme::get().bg)
 }

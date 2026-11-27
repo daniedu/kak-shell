@@ -171,7 +171,7 @@ pub fn view() -> LayerWindow {
         .width(20.0)
         .height(ParentSize)
         .translate(STRIP_X, 0.0)
-        .fill(theme::BG)
+        .fill(theme::get().bg)
         .on_hover(|inside| update_surface_hover(inside, true))
         .child(
             Column::new(children![
@@ -229,7 +229,7 @@ pub fn view() -> LayerWindow {
                 .width(panel_width + 20.0)
                 .height(panel_height)
                 .translate(panel_x + slide, panel_y)
-                .fill(theme::BG)
+                .fill(theme::get().bg)
                 .on_hover(|inside| update_surface_hover(inside, false))
                 .child(
                     Column::new(vec![panel])
@@ -255,7 +255,7 @@ pub fn view() -> LayerWindow {
                 .width(18.0)
                 .height(20.0)
                 .radius(7.0)
-                .fill(theme::SURFACE)
+                .fill(theme::get().surface)
                 .translate(trigger_x, trigger_y)
                 .align_child(Center, Center)
                 .cursor(Pointer)
@@ -382,7 +382,7 @@ fn tray_handle() -> Rectangle {
         .width(8.0)
         .height(2.0)
         .radius(2.0)
-        .fill(theme::TEXT_MUTED)
+        .fill(theme::get().text_muted)
 }
 
 fn rail_digits(digits: &[RollingDigit]) -> Column {
@@ -430,7 +430,7 @@ fn rolling_glyph(value: char, y: f32) -> Rectangle {
             amane::Text::new(kaktovik_digit(value))
                 .font("Noto Sans Symbols 2")
                 .size(14.0)
-                .color(theme::TEXT),
+                .color(theme::get().text),
         )
 }
 

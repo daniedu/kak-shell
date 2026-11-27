@@ -94,13 +94,13 @@ pub fn time_view() -> impl Widget {
     Rectangle::new()
         .width(Parent)
         .height(Parent)
-        .fill(theme::BG)
+        .fill(theme::get().bg)
         .align_child(Center, Center)
         .child(Column::new(children![
             Text::new(&time.clock)
                 .size(40.0)
                 .weight(Weight::Bold)
-                .color(theme::TEXT),
+                .color(theme::get().text),
         ]))
 }
 
@@ -136,7 +136,7 @@ pub fn date_view() -> impl Widget {
     Rectangle::new()
         .width(Parent)
         .height(Parent)
-        .fill(theme::BG)
+        .fill(theme::get().bg)
         .padding(8.0)
         .align_child(Center, Center)
         .child(
@@ -144,10 +144,10 @@ pub fn date_view() -> impl Widget {
                 Text::new(format!("{} {}", date.month_name, date.year))
                     .size(18.0)
                     .weight(Weight::Bold)
-                    .color(theme::TEXT),
+                    .color(theme::get().text),
                 Text::new(format!("{}  {}", date.weekday, date.day))
                     .size(12.0)
-                    .color(theme::TEXT_MUTED),
+                    .color(theme::get().text_muted),
                 Column::new(calendar_rows).gap(2.0),
             ])
             .gap(4.0),
@@ -156,9 +156,9 @@ pub fn date_view() -> impl Widget {
 
 fn calendar_cell(label: String, current: bool, muted: bool) -> impl Widget {
     let mut text = Text::new(label).size(11.0).color(if muted || !current {
-        theme::TEXT_MUTED
+        theme::get().text_muted
     } else {
-        theme::TEXT
+        theme::get().text
     });
     if current {
         text = text.weight(Weight::Bold);

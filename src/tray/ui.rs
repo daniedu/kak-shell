@@ -232,7 +232,7 @@ pub(super) fn popup_bar(icons: Vec<Box<dyn Widget>>, width: f32) -> Rectangle {
         .width(width)
         .height(BAR_HEIGHT)
         .radius(12.0)
-        .fill(theme::SURFACE)
+        .fill(theme::get().surface)
         .align_child(amane::Center, amane::Center)
         .child(Row::new(icons).gap(GAP))
 }
@@ -265,7 +265,7 @@ fn item_button(entry: &Entry) -> Rectangle {
             .child(
                 Text::new(title)
                     .size(13.0)
-                    .color(theme::TEXT)
+                    .color(theme::get().text)
                     .weight(amane::Weight::Regular),
             ),
     };
@@ -332,7 +332,7 @@ pub(super) fn menu_popup() -> Option<(Rectangle, f32, f32)> {
             .width(width)
             .height(height)
             .radius(10.0)
-            .fill(theme::SURFACE)
+            .fill(theme::get().surface)
             .on_hover(|_| {})
             .align_child(amane::Center, amane::Center)
             .child(Column::new(rows).gap(0.0)),
@@ -352,7 +352,7 @@ fn menu_row(row: &MenuRow, panel: &Panel, width: f32) -> Rectangle {
                 Rectangle::new()
                     .width(width - MENU_ROW_PAD)
                     .height(1.0)
-                    .fill(theme::BG),
+                    .fill(theme::get().bg),
             );
     }
 
@@ -373,7 +373,7 @@ fn menu_row(row: &MenuRow, panel: &Panel, width: f32) -> Rectangle {
         .child(
             Text::new(&row.label)
                 .size(13.0)
-                .color(theme::TEXT)
+                .color(theme::get().text)
                 .weight(amane::Weight::Regular),
         );
 

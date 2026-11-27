@@ -120,8 +120,8 @@ pub fn view() -> LayerWindow {
                         .width(pill_width)
                         .height(32.0)
                         .radius(12.0)
-                        .fill(theme::SURFACE)
-                        .border(1.0, theme::BG)
+                        .fill(theme::get().surface)
+                        .border(1.0, theme::get().bg)
                         .opacity(osd.fade.value())
                         .translate(0.0, osd.pop.value())
                         .align_child(Center, Center)
@@ -141,7 +141,7 @@ fn tag_button(workspace: &Workspace) -> Rectangle {
             Text::new(roman(workspace.index()))
                 .font("monospace")
                 .size(14.0)
-                .color(theme::TEXT)
+                .color(theme::get().text)
                 .weight(if workspace.focused() {
                     Weight::Bold
                 } else {

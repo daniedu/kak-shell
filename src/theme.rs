@@ -1,54 +1,56 @@
+use std::collections::BTreeMap;
+use std::env;
+use std::fs;
+use std::path::PathBuf;
+use std::sync::LazyLock;
+
 use amane::Color;
 
-// Base16 "snow" palette (Stylix)
-#[allow(dead_code)]
-pub const BASE00: Color = Color::rgb(0x1C, 0x1C, 0x1C);
-#[allow(dead_code)]
-pub const BASE01: Color = Color::rgb(0x2D, 0x2D, 0x2D);
-#[allow(dead_code)]
-pub const BASE02: Color = Color::rgb(0x5B, 0x5B, 0x5B);
-#[allow(dead_code)]
-pub const BASE03: Color = Color::rgb(0x78, 0x78, 0x78);
-#[allow(dead_code)]
-pub const BASE04: Color = Color::rgb(0xD0, 0xC8, 0xC0);
-#[allow(dead_code)]
-pub const BASE05: Color = Color::rgb(0xEC, 0xD1, 0xD1);
-#[allow(dead_code)]
-pub const BASE06: Color = Color::rgb(0x75, 0x7B, 0x6B);
-#[allow(dead_code)]
-pub const BASE07: Color = Color::rgb(0xC0, 0xB8, 0xD9);
-#[allow(dead_code)]
-pub const BASE08: Color = Color::rgb(0xF9, 0xD7, 0xD2);
-#[allow(dead_code)]
-pub const BASE09: Color = Color::rgb(0xFA, 0xD5, 0xEC);
-#[allow(dead_code)]
-pub const BASE0A: Color = Color::rgb(0xD7, 0xB2, 0xCF);
-#[allow(dead_code)]
-pub const BASE0B: Color = Color::rgb(0x9E, 0xD5, 0xD9);
-#[allow(dead_code)]
-pub const BASE0C: Color = Color::rgb(0xD4, 0xD3, 0xE1);
-#[allow(dead_code)]
-pub const BASE0D: Color = Color::rgb(0xE7, 0xE6, 0xF2);
-#[allow(dead_code)]
-pub const BASE0E: Color = Color::rgb(0xA1, 0x9F, 0xAB);
-#[allow(dead_code)]
-pub const BASE0F: Color = Color::rgb(0x95, 0x92, 0x8F);
+pub struct Theme {
+    pub bg: Color,
+    pub surface: Color,
+    pub text: Color,
+    pub text_muted: Color,
+}
 
-// Semantic aliases
-pub const BG: Color = BASE00;
-pub const SURFACE: Color = BASE01;
-#[allow(dead_code)]
-pub const SUBTLE: Color = BASE02;
-#[allow(dead_code)]
-pub const MUTED: Color = BASE03;
-#[allow(dead_code)]
-pub const TEXT_MUTED: Color = BASE04;
-pub const TEXT: Color = BASE05;
-#[allow(dead_code)]
-pub const ACCENT: Color = BASE0D;
-#[allow(dead_code)]
-pub const ACCENT_ALT: Color = BASE0B;
-#[allow(dead_code)]
-pub const WARN: Color = BASE0A;
-#[allow(dead_code)]
-pub const ALERT: Color = BASE08;
+static THEME: LazyLock<Theme> = LazyLock::new(load);
+
+pub fn get() -> &'static Theme {
+    &THEME
+}
+
+fn load() -> Theme {
+    let values = theme_file()
+        .and_then(|path| fs::read_to_string(path).ok())
+        .map(|contents| {
+            contents
+                .lines()
+                .filter_map(|line| line.split_once('='))
+                .map(|(key, value)| (key.trim().to_string(), value.trim().to_string()))
+                .collect::<BTreeMap<_, _>>()
+        })
+        .unwrap_or_default();
+
+    Theme {
+        bg: color(&values, "base00", "#1c1c1c"),
+        surface: color(&values, "base01", "#2d2d2d"),
+        text_muted: color(&values, "base04", "#d0c8c0"),
+        text: color(&values, "base05", "#ecd1d1"),
+    }
+}
+
+fn color(values: &BTreeMap<String, String>, name: &str, fallback: &str) -> Color {
+    Color::from(values.get(name).map(String::as_str).unwrap_or(fallback))
+}
+
+fn theme_file() -> Option<PathBuf> {
+    if let Some(path) = env::var_os("AMANE_THEME_FILE") {
+        return Some(PathBuf::from(path));
+    }
+
+    let config_home = env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .or_else(|| env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))?;
+
+    Some(config_home.join("amane/theme"))
+}

@@ -6,7 +6,7 @@ pub fn view() -> impl Widget {
     Rectangle::new()
         .width(Parent)
         .height(Parent)
-        .fill(theme::BG)
+        .fill(theme::get().bg)
         .padding(Padding {
             top: 6.0,
             right: 3.0,
@@ -23,7 +23,7 @@ fn volume_bar(value: u8) -> impl Widget {
         .width(10.0)
         .height(94.0)
         .radius(5.0)
-        .fill(theme::SURFACE)
+        .fill(theme::get().surface)
         .align_child(Center, amane::End)
         .on_drag(|point| {
             let level = (1.0 - point.y / 94.0).clamp(0.0, 1.0);
@@ -34,7 +34,7 @@ fn volume_bar(value: u8) -> impl Widget {
                 .width(Parent)
                 .height(fill_height)
                 .radius(5.0)
-                .fill(theme::TEXT_MUTED),
+                .fill(theme::get().text_muted),
         )
 }
 
@@ -49,7 +49,7 @@ fn microphone_control() -> impl Widget {
             .height(32.0)
             .align_child(Center, Center)
             .on_click(|_| Audio::toggle_microphone_mute())
-            .child(amane::Text::new("●").size(18.0).color(theme::TEXT)),
+            .child(amane::Text::new("●").size(18.0).color(theme::get().text)),
         microphone_bar(audio.microphone_volume()),
     ])
     .gap(16.0)
@@ -62,7 +62,7 @@ fn microphone_bar(value: u8) -> impl Widget {
         .width(12.0)
         .height(48.0)
         .radius(6.0)
-        .fill(theme::SURFACE)
+        .fill(theme::get().surface)
         .align_child(Center, End)
         .on_drag(move |point| {
             let level = (1.0 - point.y / 48.0).clamp(0.0, 1.0);
@@ -73,7 +73,7 @@ fn microphone_bar(value: u8) -> impl Widget {
                 .width(Parent)
                 .height(fill_height)
                 .radius(6.0)
-                .fill(theme::TEXT_MUTED),
+                .fill(theme::get().text_muted),
         )
 }
 */
