@@ -18,11 +18,15 @@ in
   systemd.user.services.amane-shell = {
     Unit = {
       Description = "Amane desktop shell";
-      After = [ "graphical-session.target" ];
+      After = [ "graphical-session-pre.target" ];
       PartOf = [ "graphical-session.target" ];
     };
     Service = {
       ExecStart = "${shell}/bin/amane-shell";
+      Environment = [
+        "XDG_CONFIG_HOME=%h/.config"
+        "AMANE_THEME_FILE=%h/.config/amane/theme"
+      ];
       Restart = "on-failure";
       RestartSec = 2;
     };

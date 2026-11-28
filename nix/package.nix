@@ -3,12 +3,15 @@
   rustPlatform,
   pkg-config,
   fontconfig,
+  freetype,
+  expat,
   libxkbcommon,
   wayland,
   libGL,
   vulkan-loader,
   libpulseaudio,
   alsa-lib,
+  linux-pam,
 }:
 rustPlatform.buildRustPackage {
   pname = "amane-shell";
@@ -34,19 +37,22 @@ rustPlatform.buildRustPackage {
   nativeBuildInputs = [ pkg-config ];
   buildInputs = [
     fontconfig
+    freetype
+    expat
     libxkbcommon
     wayland
     libGL
     vulkan-loader
     libpulseaudio
     alsa-lib
+    linux-pam
   ];
 
   doCheck = false;
 
   meta = {
     description = "A compact Wayland shell with an integrated sidebar, notifications, and tray";
-    homepage = "https://github.com/MystiaFin/amane";
+    homepage = "https://github.com/daniedu/amane";
     license = lib.licenses.mit;
     mainProgram = "amane-shell";
     platforms = [ "x86_64-linux" ];

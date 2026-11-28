@@ -1,34 +1,60 @@
 # Amane Shell
 
+> [!WARNING]
+> **Experimental — unsupported.** This is a personal experiment / test project,
+> published only to share the code. It is **not** a released or maintained
+> product: no support, no stability guarantees, and no commitment to future
+> updates. Use it at your own risk.
+
 Amane is a compact Wayland shell for Linux. The flake exports an x86_64 Linux
-package and a Home Manager module. The module installs Amane, starts it with
-the graphical session, and writes the active Stylix Base16 colors to
-`~/.config/amane/theme`.
+package and a Home Manager module. The module installs Amane, writes the active
+Stylix Base16 colors to `~/.config/amane/theme`, and provides a `systemd --user`
+service.
 
 ## Add it to a NixOS flake
 
-For a config at `/home/work/Projects/nixosconfig/personal_nixos` and this
-checkout at `/home/work/Projects/rust/amane`, add this input to `flake.nix`:
+Add this input to your `flake.nix`. For this machine's local checkout use the
+absolute path (a relative `path:` input does not work from a git-rooted flake in
+pure eval mode):
 
 ```nix
 amane-shell = {
-  url = "path:../../rust/amane";
+  url = "path:/home/work/Projects/rust/amane";
   inputs.nixpkgs.follows = "nixpkgs";
 };
 ```
 
-Import its Home Manager module in the user module's `imports` list:
+Anyone else can use the public repository instead:
+
+```nix
+amane-shell = {
+  url = "github:daniedu/amane";
+  inputs.nixpkgs.follows = "nixpkgs";
+};
+```
+
+Import its Home Manager module in the graphical user's `imports` list (the user
+that runs MangoWM):
 
 ```nix
 inputs.amane-shell.homeManagerModules.default
 ```
 
-The module is intended to be imported for the graphical user that runs MangoWM.
-It adds the package and a `systemd --user` service wanted by
-`graphical-session.target`. Stylix must be enabled for that Home Manager user.
+Stylix must be enabled for that Home Manager user. The module writes the theme
+file and installs an `amane-shell` user service that is wanted by
+`graphical-session.target`.
 
-Remove `waybar &` from MangoWM's `autostart_sh` to avoid starting both bars.
-Then apply the config:
+In MangoWM, remove `waybar &` from `autostart_sh` so both bars do not run at
+once. Start the shell after the session environment has been imported into
+systemd:
+
+```sh
+systemctl --user import-environment PATH XDG_CURRENT_DESKTOP XDG_SESSION_TYPE WAYLAND_DISPLAY XDG_DATA_DIRS
+systemctl --user restart amane-shell
+```
+
+A keybinding can restart/toggle it with
+`spawn,systemctl --user restart amane-shell`. Then apply the config:
 
 ```sh
 sudo nixos-rebuild switch --flake .#dan
@@ -45,3 +71,8 @@ sudo nixos-rebuild switch --flake .#dan
 ```
 
 For a standalone package build from this repository, run `nix build .#default`.
+
+## License
+
+MIT — see [LICENSE](LICENSE). Again: experimental, unsupported, use at your own
+risk.
