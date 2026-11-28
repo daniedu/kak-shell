@@ -1,5 +1,5 @@
 {
-  description = "Amane shell for NixOS and Home Manager";
+  description = "kak-shell, an experimental Wayland shell for NixOS and Home Manager";
 
   inputs.nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
 

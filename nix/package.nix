@@ -52,7 +52,7 @@ rustPlatform.buildRustPackage {
 
   meta = {
     description = "A compact Wayland shell with an integrated sidebar, notifications, and tray";
-    homepage = "https://github.com/daniedu/amane";
+    homepage = "https://github.com/daniedu/kak-shell";
     license = lib.licenses.mit;
     mainProgram = "amane-shell";
     platforms = [ "x86_64-linux" ];

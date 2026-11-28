@@ -1,4 +1,4 @@
-# Amane Shell
+# kak-shell
 
 > [!WARNING]
 > **Experimental — unsupported.** This is a personal experiment / test project,
@@ -6,10 +6,12 @@
 > product: no support, no stability guarantees, and no commitment to future
 > updates. Use it at your own risk.
 
-Amane is a compact Wayland shell for Linux. The flake exports an x86_64 Linux
-package and a Home Manager module. The module installs Amane, writes the active
-Stylix Base16 colors to `~/.config/amane/theme`, and provides a `systemd --user`
-service.
+kak-shell is a compact experimental Wayland shell for Linux, built on the
+[Amane](https://github.com/MystiaFin/amane) toolkit. It is published under this
+name so it is not confused with the original Amane project. The flake exports an
+x86_64 Linux package and a Home Manager module. The module installs the shell,
+writes the active Stylix Base16 colors to `~/.config/amane/theme`, and provides a
+`systemd --user` service.
 
 ## Add it to a NixOS flake
 
@@ -28,7 +30,7 @@ Anyone else can use the public repository instead:
 
 ```nix
 amane-shell = {
-  url = "github:daniedu/amane";
+  url = "github:daniedu/kak-shell";
   inputs.nixpkgs.follows = "nixpkgs";
 };
 ```
